@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransJakarta Enterprise K-Means Analytics & EDA Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+
+<body
+    class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- TOP HEADER -->
+    <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-50 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <div
+                    class="bg-gradient-to-tr from-blue-700 to-indigo-500 p-2.5 rounded-xl text-white shadow-lg shadow-blue-500/20 border border-blue-400/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
+                        TransJakarta <span class="text-blue-400">Analytics Pro</span>
+                        <span
+                            class="bg-blue-500/20 text-blue-300 text-[10px] px-2 py-0.5 rounded-full border border-blue-500/30 font-semibold tracking-wide">ENTERPRISE
+                            EDITION v2.5</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400">Platform Analytics Segmentasi Pelanggan (K-Means RFV) &
+                        Dashboard EDA Terintegrasi</p>
+                </div>
+            </div>
+
+            <!-- GLOBAL HEADER ACTIONS -->
+            <div class="flex items-center space-x-2.5">
+                <button onclick="resetData()" title="Bersihkan seluruh data aktif"
+                    class="px-3 py-1.5 text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                        </path>
+                    </svg>
+                    Reset System
+                </button>
+                <button onclick="loadSampleData()"
+                    class="px-3.5 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-lg shadow-blue-600/30 transition-all flex items-center gap-1.5 cursor-pointer border border-blue-400/40">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Muat Sample Data Demo
+                </button>
+                <label for="csvFileInput"
+                    class="px-3.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
+                        </path>
+                    </svg>
+                    Unggah File CSV
+                </label>
+                <input type="file" id="csvFileInput" accept=".csv" class="hidden">
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="bg-slate-900/60 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-4">
+            <button id="tabKmeansBtn" onclick="switchTab('kmeans')"
+                class="py-3 text-xs font-bold border-b-2 border-blue-500 text-blue-400 flex items-center gap-2 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                    </path>
+                </svg>
+                Segmentasi Pelanggan (K-Means RFV)
+            </button>
+            <button id="tabEdaBtn" onclick="switchTab('eda')"
+                class="py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                    </path>
+                </svg>
+                Exploratory Data Analysis (EDA) Insights
+            </button>
+            <button id="tabStrategyBtn" onclick="switchTab('strategy')"
+                class="py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                    </path>
+                </svg>
+                Rekomendasi Bisnis (Dinamis K)
+            </button>
+        </div>
+    </nav>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+        <!-- EMPTY STATE DISPLAY (Shown when dataset is empty) -->
+        <div id="emptyStatePanel"
+            class="hidden my-12 py-16 px-6 glass-panel rounded-2xl text-center max-w-3xl mx-auto border border-slate-800 shadow-2xl">
+            <div
+                class="w-20 h-20 bg-blue-900/40 text-blue-400 rounded-3xl mx-auto flex items-center justify-center border border-blue-500/30 mb-6 shadow-inner">
+                <svg class="w-10 h-10 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
+                    </path>
+                </svg>
+            </div>
+            <h2 class="text-xl font-bold text-white tracking-tight">Belum Ada Dataset Diunggah / Dimuat</h2>
+            <p class="text-sm text-slate-400 mt-2 max-w-md mx-auto">Silahkan muat data sampel bawaan sistem atau unggah
+                berkas data CSV transaksi TransJakarta (.csv) milik Anda untuk memulai analisis terotomatisasi.</p>
+            <div class="mt-8 flex items-center justify-center gap-4">
+                <button onclick="loadSampleData()"
+                    class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-blue-600/30 border border-blue-400/40 transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Muat Data Demo Otomatis
+                </button>
+                <label for="csvFileInput"
+                    class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl border border-slate-700 cursor-pointer transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Pilih Berkas CSV
+                </label>
+            </div>
+        </div>
+
+        <!-- MAIN ACTIVE DASHBOARD WRAPPER -->
+        <div id="activeDashboardWrapper" class="space-y-6">
+
+            <!-- TAB 1: K-MEANS DASHBOARD -->
+            <div id="tabKmeansContent" class="space-y-6">
+                <!-- METRIC KPI CARDS -->
+                <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- KPI 1 -->
+                    <div class="glass-panel rounded-xl p-4 border border-slate-800 shadow-md">
+                        <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider">Total Pengguna Aktif</span>
+                            <div class="p-2 bg-blue-500/10 text-blue-400 rounded-lg border border-blue-500/20">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-black text-white" id="kpiTotalUsers">0</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Kartu Terklasifikasi K-Means</p>
+                    </div>
+
+                    <!-- KPI 2 -->
+                    <div class="glass-panel rounded-xl p-4 border border-slate-800 shadow-md">
+                        <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider">Segmen Dominan</span>
+                            <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg border border-indigo-500/20">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M11 30a1 1 0 000-2h-1a1 1 0 100 2h1zM11 13a1 1 0 100-2h-1a1 1 0 100 2h1zM11 19a1 1 0 100-2h-1a1 1 0 100 2h1zM7 7h10a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-black text-indigo-400" id="kpiDominantCluster">-</div>
+                        <p class="text-[11px] text-slate-300 mt-1 truncate" id="kpiDominantLabel">Mengkalkulasi...</p>
+                    </div>
+
+                    <!-- KPI 3 -->
+                    <div class="glass-panel rounded-xl p-4 border border-slate-800 shadow-md">
+                        <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider">Rerata Frekuensi</span>
+                            <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg border border-emerald-500/20">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-black text-emerald-400" id="kpiAvgFreq">0</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Transaksi Tap In / User</p>
+                    </div>
+
+                    <!-- KPI 4 -->
+                    <div class="glass-panel rounded-xl p-4 border border-slate-800 shadow-md">
+                        <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider">Rerata Nilai (Value)</span>
+                            <div class="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-black text-amber-400" id="kpiAvgValue">Rp 0</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Pengeluaran Rata-rata Pelanggan</p>
+                    </div>
+                </section>
+
+                <!-- SIMULATOR & CHARTS SECTION -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- INPUT PREDICTION SIMULATOR -->
+                    <div
+                        class="glass-panel rounded-2xl border border-slate-800 p-5 flex flex-col justify-between shadow-xl">
+                        <div>
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                                <h2
+                                    class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                    <span class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+                                    Simulasi Prediksi Pengguna Baru
+                                </h2>
+                                <span
+                                    class="text-[10px] font-semibold bg-blue-900/50 text-blue-300 px-2 py-0.5 rounded border border-blue-700/50">Model
+                                    RFV Engine</span>
+                            </div>
+
+                            <form id="singlePredictForm" onsubmit="handleSinglePrediction(event)" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Recency (Hari
+                                        Terakhir Tap)</label>
+                                    <input type="number" id="inputRecency" min="0" max="365" value="3" required
+                                        class="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Frequency (Total
+                                        Transaksi)</label>
+                                    <input type="number" id="inputFrequency" min="1" max="500" value="45" required
+                                        class="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Monetary Value
+                                        (Pengeluaran Rp)</label>
+                                    <input type="number" id="inputValue" min="0" step="3500" value="157500" required
+                                        class="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                </div>
+                                <button type="submit"
+                                    class="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs rounded-lg transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 cursor-pointer border border-blue-400/30">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z">
+                                        </path>
+                                    </svg>
+                                    Hitung & Klasifikasikan Klaster
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- RESULT CARD -->
+                        <div id="singlePredictionResult" class="mt-4 pt-4 border-t border-slate-800 hidden">
+                            <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-700 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Segmen
+                                        Terdeteksi</span>
+                                    <span id="resBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+                                </div>
+                                <div class="text-base font-extrabold text-white" id="resClusterId">Cluster -</div>
+                                <p class="text-[11px] text-slate-300 leading-relaxed" id="resDesc"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VISUAL CHARTS -->
+                    <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                            <h3
+                                class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                                <span>Proporsi Segmen Klaster</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Donut Analytics</span>
+                            </h3>
+                            <div class="flex-1 relative min-h-[220px]">
+                                <canvas id="clusterPieChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                            <h3
+                                class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                                <span>Profil Rata-Rata RFV Segmen</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Grouped Bar</span>
+                            </h3>
+                            <div class="flex-1 relative min-h-[220px]">
+                                <canvas id="clusterBarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABLE SECTION -->
+                <section class="glass-panel rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
+                    <div
+                        class="p-4 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Daftar Hasil Klasifikasi Pengguna</h3>
+                            <p class="text-[11px] text-slate-400">Hasil kalkulasi klaster berdasarkan algoritma K-Means
+                                ($K=2..6$)</p>
+                        </div>
+                        <div class="flex items-center gap-3 w-full sm:w-auto">
+                            <div class="flex items-center gap-2">
+                                <label for="clusterSelect"
+                                    class="text-xs font-semibold text-slate-400 whitespace-nowrap">Setting K
+                                    Cluster:</label>
+                                <select id="clusterSelect" onchange="changeKCluster(this.value)"
+                                    class="px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 font-bold text-blue-400 cursor-pointer">
+                                    <option value="2">K = 2</option>
+                                    <option value="3">K = 3</option>
+                                    <option value="4">K = 4</option>
+                                    <option value="5" selected>K = 5</option>
+                                    <option value="6">K = 6</option>
+                                </select>
+                            </div>
+                            <input type="text" id="searchInput" oninput="handleSearch()"
+                                placeholder="Cari nama / segmen..."
+                                class="w-full sm:w-56 px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="bg-slate-900/80 border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <th class="py-3 px-4">No</th>
+                                    <th class="py-3 px-4">ID / Nama Pengguna</th>
+                                    <th class="py-3 px-4">Recency (Hari)</th>
+                                    <th class="py-3 px-4">Frequency</th>
+                                    <th class="py-3 px-4">Monetary Value</th>
+                                    <th class="py-3 px-4">Cluster ID</th>
+                                    <th class="py-3 px-4">Profil Segmen</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="divide-y divide-slate-800/60 text-xs text-slate-300">
+                                <!-- Dynamic JS Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div
+                        class="p-3.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span id="paginationInfo">Menampilkan 0 data</span>
+                        <div class="flex items-center space-x-2">
+                            <button id="prevBtn" onclick="changePage(-1)"
+                                class="px-3 py-1 bg-slate-800 border border-slate-700 rounded font-medium hover:bg-slate-700 disabled:opacity-30 transition-colors cursor-pointer text-slate-200">Sebelumnya</button>
+                            <span id="pageDisplay" class="font-bold text-slate-200 px-2">1 / 1</span>
+                            <button id="nextBtn" onclick="changePage(1)"
+                                class="px-3 py-1 bg-slate-800 border border-slate-700 rounded font-medium hover:bg-slate-700 disabled:opacity-30 transition-colors cursor-pointer text-slate-200">Selanjutnya</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB 2: EDA INSIGHTS DASHBOARD -->
+            <div id="tabEdaContent" class="space-y-6 hidden">
+                <!-- EDA HEADER & FILTERS -->
+                <div class="glass-panel p-5 rounded-2xl border border-slate-800 space-y-5 shadow-xl">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                                <span
+                                    class="p-1.5 bg-blue-600/30 rounded-lg border border-blue-500/30 text-blue-400">📊</span>
+                                Exploratory Data Analysis (EDA) Interactive Hub
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Analisis visual mendalam mencakup demografi
+                                pengguna, halte tersibuk, jam puncak (peak hours), serta distribusi kartu bank.</p>
+                        </div>
+                        <span
+                            class="text-xs bg-blue-500/10 text-blue-400 border border-blue-500/30 px-3 py-1 rounded-full font-semibold"
+                            id="edaTotalTransLabel">0 Total Transaksi</span>
+                    </div>
+
+                    <!-- EDA SUMMARY STRIP -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
+                            <span
+                                class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Demografi
+                                Dominan</span>
+                            <div class="text-xs font-bold text-blue-400 mt-0.5" id="edaMetricDemographic">Perempuan (F:
+                                53.4%)</div>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Halte
+                                Masuk Tersibuk</span>
+                            <div class="text-xs font-bold text-amber-400 mt-0.5 truncate" id="edaMetricBusiestHalte">BKN
+                                & Penjaringan</div>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Peak
+                                Hour (Jam Sibuk)</span>
+                            <div class="text-xs font-bold text-emerald-400 mt-0.5" id="edaMetricPeakHour">07:00 - 09:00
+                                WIB</div>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Rerata
+                                Durasi Perjalanan</span>
+                            <div class="text-xs font-bold text-purple-400 mt-0.5" id="edaAvgDurationSummary">~32 Menit
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EDA INTERACTIVE FILTERS -->
+                    <div class="pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label
+                                class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Filter
+                                Bank Kartu</label>
+                            <select id="edaBankFilter" onchange="applyEdaFilter()"
+                                class="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                <option value="ALL">Semua Bank / Penerbit</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label
+                                class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Filter
+                                Jenis Kelamin</label>
+                            <select id="edaGenderFilter" onchange="applyEdaFilter()"
+                                class="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                <option value="ALL">Semua Gender (F & M)</option>
+                                <option value="F">Perempuan (F)</option>
+                                <option value="M">Laki-Laki (M)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Top
+                                Halte Masuk / Keluar</label>
+                            <select id="edaStationLimit" onchange="applyEdaFilter()"
+                                class="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                <option value="5">Top 5 Halte</option>
+                                <option value="7">Top 7 Halte</option>
+                                <option value="10">Top 10 Halte</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gaya
+                                Grafik Jam Sibuk</label>
+                            <select id="edaHourChartType" onchange="applyEdaFilter()"
+                                class="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                <option value="line">Line Smooth Area</option>
+                                <option value="bar">Bar Chart Modern</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EDA CHARTS GRID -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                            <span>Distribusi Bank Penerbit</span>
+                            <span
+                                class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded font-bold">Pie</span>
+                        </h3>
+                        <div class="flex-1 relative min-h-[220px]"><canvas id="edaBankChart"></canvas></div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                            <span>Demografi Kelompok Usia</span>
+                            <span
+                                class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">Demographic</span>
+                        </h3>
+                        <div class="flex-1 relative min-h-[220px]"><canvas id="edaAgeChart"></canvas></div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                            <span>Distribusi Gender (F vs M)</span>
+                            <span
+                                class="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded font-bold">Donut
+                                %</span>
+                        </h3>
+                        <div class="flex-1 relative min-h-[220px]"><canvas id="edaGenderChart"></canvas></div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                            <span>Hari Sibuk Transaksi (Weekly)</span>
+                            <span
+                                class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">Weekly</span>
+                        </h3>
+                        <div class="flex-1 relative min-h-[220px]"><canvas id="edaDayChart"></canvas></div>
+                    </div>
+
+                    <div
+                        class="lg:col-span-2 glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center justify-between">
+                            <span>Distribusi Jam Puncak / Peak Hours (00:00 - 23:00 WIB)</span>
+                            <span
+                                class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded font-bold">Traffic
+                                Flow</span>
+                        </h3>
+                        <div class="flex-1 relative min-h-[220px]"><canvas id="edaHourChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- BUSIEST STATIONS CHARTS -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center gap-2">
+                            <span>🏆 Halte Masuk (Tap-In) Tersibuk</span>
+                        </h3>
+                        <div class="relative min-h-[250px]"><canvas id="edaTapInStationChart"></canvas></div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl border border-slate-800 p-4 shadow-xl">
+                        <h3
+                            class="text-xs font-bold text-slate-200 mb-3 uppercase tracking-wider flex items-center gap-2">
+                            <span>🏆 Halte Keluar (Tap-Out) Tersibuk</span>
+                        </h3>
+                        <div class="relative min-h-[250px]"><canvas id="edaTapOutStationChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- RAW PREVIEW TABLE -->
+                <section class="glass-panel rounded-2xl border border-slate-800 shadow-xl overflow-hidden mt-6">
+                    <div
+                        class="p-4 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/90">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                                    </path>
+                                </svg>
+                                Pratinjau Data Transaksi TransJakarta (Sample Head)
+                            </h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Sampel transaksi individual hasil Data Cleaning
+                                & Preprocessing</p>
+                        </div>
+                        <input type="text" id="rawSearchInput" oninput="handleRawSearch()"
+                            placeholder="Cari bank, halte, kartu..."
+                            class="w-full sm:w-56 px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="bg-slate-900/60 border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <th class="py-3 px-4">No</th>
+                                    <th class="py-3 px-4">Kartu / ID User</th>
+                                    <th class="py-3 px-4">Bank Penerbit</th>
+                                    <th class="py-3 px-4">Gender</th>
+                                    <th class="py-3 px-4">Hari Tap</th>
+                                    <th class="py-3 px-4">Jam Tap-In / Out</th>
+                                    <th class="py-3 px-4">Halte Tap-In</th>
+                                    <th class="py-3 px-4">Halte Tap-Out</th>
+                                    <th class="py-3 px-4">Durasi (Menit)</th>
+                                    <th class="py-3 px-4">Nominal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rawTableBody" class="divide-y divide-slate-800/60 text-xs text-slate-300">
+                                <!-- Dynamic Raw Preview Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div
+                        class="p-3.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span id="rawPaginationInfo">Menampilkan 0 data transaksi</span>
+                        <div class="flex items-center space-x-2">
+                            <button id="rawPrevBtn" onclick="changeRawPage(-1)"
+                                class="px-3 py-1 bg-slate-800 border border-slate-700 rounded font-medium hover:bg-slate-700 disabled:opacity-30 transition-colors text-slate-200">Sebelumnya</button>
+                            <span id="rawPageDisplay" class="font-bold text-slate-200 px-2">1 / 1</span>
+                            <button id="rawNextBtn" onclick="changeRawPage(1)"
+                                class="px-3 py-1 bg-slate-800 border border-slate-700 rounded font-medium hover:bg-slate-700 disabled:opacity-30 transition-colors text-slate-200">Selanjutnya</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB 3: EXECUTIVE BUSINESS STRATEGY RECOMMENDATIONS (DYNAMIC K) -->
+            <div id="tabStrategyContent" class="space-y-6 hidden">
+                <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-6 shadow-xl">
+                    <div
+                        class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                                <span
+                                    class="p-1.5 bg-indigo-600/30 rounded-lg border border-indigo-500/30 text-indigo-400">🎯</span>
+                                Rekomendasi Bisnis & Operational Strategy (Dinamis K-Means)
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-1">Rekomendasi strategi disesuaikan secara otomatis
+                                berdasarkan <span id="strategyActiveKBadge" class="font-bold text-blue-400">K = 5
+                                    Klaster</span> aktif.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-400 font-semibold">Ubah Klaster:</span>
+                            <select id="strategyKSelect" onchange="changeKCluster(this.value)"
+                                class="px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 text-blue-400 font-bold rounded-lg focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                <option value="2">K = 2</option>
+                                <option value="3">K = 3</option>
+                                <option value="4">K = 4</option>
+                                <option value="5" selected>K = 5</option>
+                                <option value="6">K = 6</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- DYNAMIC CARDS CONTAINER -->
+                    <div id="strategyCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900/90 border-t border-slate-800 text-center py-4 text-xs text-slate-500">
+        <p>&copy; TransJakarta Data Science Analytics Workflow — Enterprise K-Means Clustering & Dynamic EDA Engine</p>
+    </footer>
+
+    <script>
+        /**
+         * DYNAMIC ENTERPRISE K-MEANS & EDA DASHBOARD LOGIC v2.5
+         */
+        let currentK = 5;
+
+        const CLUSTER_METADATA_BASE = {
+            0: { name: "Loyal High-Value Users", color: "#3b82f6", badge: "bg-blue-500/20 text-blue-300 border border-blue-500/40", strategyTitle: "Program Loyalty Pass & JakLingko VIP", strategyAction: "Integrasikan fitur cashback poin khusus pada aplikasi JakLingko, sediakan jalur priority tap-in pada halte tersibuk, serta berikan reward tahunan." },
+            1: { name: "Komuter Harian Jam Kerja", color: "#6366f1", badge: "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40", strategyTitle: "Optimasi Headway Bus di Peak Hours (07-09 WIB)", strategyAction: "Fokuskan penambahan unit armada express koridor utama di jam sibuk pagi/sore hari untuk menampung volume tinggi komuter rutin." },
+            2: { name: "Pengguna Moderat", color: "#06b6d4", badge: "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40", strategyTitle: "Paket Bundling Berlangganan Mingguan", strategyAction: "Dorong perpindahan pengguna ke segmen Loyal High-Value dengan menawarkan diskon paket berlangganan fleksibel (Weekly Unlimited Pass)." },
+            3: { name: "Pengguna Akhir Pekan / Non-Rutin", color: "#f59e0b", badge: "bg-amber-500/20 text-amber-300 border border-amber-500/40", strategyTitle: "Promo Tarif Akhir Pekan & Wisata Kota", strategyAction: "Gunakan promosi tarif flat liburan akhir pekan untuk rute-rute menuju destinasi wisata Jakarta (Monas, Ancol, Kota Tua)." },
+            4: { name: "Churn Risk / Inaktif", color: "#f43f5e", badge: "bg-rose-500/20 text-rose-300 border border-rose-500/40", strategyTitle: "Re-Engagement Push Campaign", strategyAction: "Kirimkan notifikasi aplikasi atau SMS penawaran voucher gratis 1x perjalanan untuk menarik kembali pengguna yang sudah lama tidak tap-in." },
+            5: { name: "Pengguna Khusus Non-Standar", color: "#a855f7", badge: "bg-purple-500/20 text-purple-300 border border-purple-500/40", strategyTitle: "Evaluasi Rute Kemitraan & Integrasi Transit", strategyAction: "Lakukan analisis mikro terhadap rute khusus guna meningkatkan efisiensi bus pengumpan (feeder) serta halte integrasi." }
+        };
+
+        // State variables
+        let rawAggregatedUsers = [];
+        let dataset = [];
+        let filteredDataset = [];
+        let currentPage = 1;
+        const pageSize = 10;
+
+        let rawTransactionRecords = [];
+        let filteredRawRecords = [];
+        let currentRawPage = 1;
+        const rawPageSize = 10;
+
+        let edaRawData = {
+            totalRows: 0,
+            banks: {},
+            ages: { '10-19': 0, '20-29': 0, '30-39': 0, '40-49': 0, '50-59': 0, '60-69': 0, '70+': 0 },
+            genders: { 'F': 0, 'M': 0 },
+            days: { 'Senin': 0, 'Selasa': 0, 'Rabu': 0, 'Kamis': 0, 'Jumat': 0, 'Sabtu': 0, 'Minggu': 0 },
+            hours: new Array(24).fill(0),
+            tapInStops: {},
+            tapOutStops: {}
+        };
+
+        let activeBankFilter = 'ALL';
+        let activeGenderFilter = 'ALL';
+
+        // Chart instances
+        let pieChart = null, barChart = null;
+        let edaBankChart = null, edaAgeChart = null, edaGenderChart = null;
+        let edaDayChart = null, edaHourChart = null;
+        let edaTapInChart = null, edaTapOutChart = null;
+
+        function switchTab(tab) {
+            const kmeansTab = document.getElementById('tabKmeansContent');
+            const edaTab = document.getElementById('tabEdaContent');
+            const strategyTab = document.getElementById('tabStrategyContent');
+
+            const btnKmeans = document.getElementById('tabKmeansBtn');
+            const btnEda = document.getElementById('tabEdaBtn');
+            const btnStrategy = document.getElementById('tabStrategyBtn');
+
+            kmeansTab.classList.add('hidden');
+            edaTab.classList.add('hidden');
+            strategyTab.classList.add('hidden');
+
+            btnKmeans.className = "py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all";
+            btnEda.className = "py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all";
+            btnStrategy.className = "py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-all";
+
+            if (tab === 'kmeans') {
+                kmeansTab.classList.remove('hidden');
+                btnKmeans.className = "py-3 text-xs font-bold border-b-2 border-blue-500 text-blue-400 flex items-center gap-2 transition-all";
+            } else if (tab === 'eda') {
+                edaTab.classList.remove('hidden');
+                btnEda.className = "py-3 text-xs font-bold border-b-2 border-blue-500 text-blue-400 flex items-center gap-2 transition-all";
+                renderEdaCharts();
+                renderRawTable();
+            } else if (tab === 'strategy') {
+                strategyTab.classList.remove('hidden');
+                btnStrategy.className = "py-3 text-xs font-bold border-b-2 border-blue-500 text-blue-400 flex items-center gap-2 transition-all";
+                renderDynamicStrategy();
+            }
+        }
+
+        function getClusterMeta(cId) {
+            return CLUSTER_METADATA_BASE[cId] || { name: `Cluster ${cId}`, color: "#94a3b8", badge: "bg-slate-800 text-slate-300 border border-slate-700", strategyTitle: "Optimasi Operasional Segmen", strategyAction: "Sesuaikan layanan dengan tren transaksi pengguna." };
+        }
+
+        function resetData() {
+            rawAggregatedUsers = [];
+            dataset = [];
+            filteredDataset = [];
+            rawTransactionRecords = [];
+            filteredRawRecords = [];
+            currentPage = 1;
+            currentRawPage = 1;
+            edaRawData = {
+                totalRows: 0,
+                banks: {},
+                ages: { '10-19': 0, '20-29': 0, '30-39': 0, '40-49': 0, '50-59': 0, '60-69': 0, '70+': 0 },
+                genders: { 'F': 0, 'M': 0 },
+                days: { 'Senin': 0, 'Selasa': 0, 'Rabu': 0, 'Kamis': 0, 'Jumat': 0, 'Sabtu': 0, 'Minggu': 0 },
+                hours: new Array(24).fill(0),
+                tapInStops: {},
+                tapOutStops: {}
+            };
+
+            document.getElementById('singlePredictionResult').classList.add('hidden');
+            document.getElementById('searchInput').value = '';
+            const rawSearch = document.getElementById('rawSearchInput');
+            if (rawSearch) rawSearch.value = '';
+
+            toggleEmptyState(true);
+        }
+
+        function toggleEmptyState(isEmpty) {
+            const emptyPanel = document.getElementById('emptyStatePanel');
+            const activeDashboard = document.getElementById('activeDashboardWrapper');
+            if (isEmpty) {
+                emptyPanel.classList.remove('hidden');
+                activeDashboard.classList.add('hidden');
+            } else {
+                emptyPanel.classList.add('hidden');
+                activeDashboard.classList.remove('hidden');
+            }
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let start = 0;
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                if (line[i] === '"') inQuotes = !inQuotes;
+                else if (line[i] === ',' && !inQuotes) {
+                    result.push(line.substring(start, i).replace(/^"|"$/g, '').trim());
+                    start = i + 1;
+                }
+            }
+            result.push(line.substring(start).replace(/^"|"$/g, '').trim());
+            return result;
+        }
+
+        function changeKCluster(newK) {
+            currentK = parseInt(newK);
+            document.getElementById('clusterSelect').value = currentK;
+            document.getElementById('strategyKSelect').value = currentK;
+            if (rawAggregatedUsers.length > 0) {
+                runKMeansOnRawData();
+            }
+        }
+
+        // K-Means Lloyd Clustering Implementation
+        function runKMeansOnRawData() {
+            if (rawAggregatedUsers.length === 0) return;
+
+            let minR = Infinity, maxR = -Infinity;
+            let minF = Infinity, maxF = -Infinity;
+            let minV = Infinity, maxV = -Infinity;
+
+            rawAggregatedUsers.forEach(u => {
+                minR = Math.min(minR, u.recency); maxR = Math.max(maxR, u.recency);
+                minF = Math.min(minF, u.frequency); maxF = Math.max(maxF, u.frequency);
+                minV = Math.min(minV, u.value); maxV = Math.max(maxV, u.value);
+            });
+
+            const scaledData = rawAggregatedUsers.map(u => ({
+                r: maxR === minR ? 0 : (u.recency - minR) / (maxR - minR),
+                f: maxF === minF ? 0 : (u.frequency - minF) / (maxF - minF),
+                v: maxV === minV ? 0 : (u.value - minV) / (maxV - minV)
+            }));
+
+            let centroids = [];
+            for (let k = 0; k < currentK; k++) {
+                const idx = Math.floor((k / currentK) * scaledData.length);
+                centroids.push({ ...scaledData[idx] });
+            }
+
+            let assignments = new Array(scaledData.length).fill(0);
+            let iterations = 0;
+            const maxIter = 25;
+
+            while (iterations < maxIter) {
+                let changed = false;
+
+                for (let i = 0; i < scaledData.length; i++) {
+                    const p = scaledData[i];
+                    let minDist = Infinity;
+                    let bestC = 0;
+
+                    for (let c = 0; c < currentK; c++) {
+                        const dist = Math.pow(p.r - centroids[c].r, 2) +
+                            Math.pow(p.f - centroids[c].f, 2) +
+                            Math.pow(p.v - centroids[c].v, 2);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            bestC = c;
+                        }
+                    }
+
+                    if (assignments[i] !== bestC) {
+                        assignments[i] = bestC;
+                        changed = true;
+                    }
+                }
+
+                if (!changed) break;
+
+                const sums = Array.from({ length: currentK }, () => ({ r: 0, f: 0, v: 0, count: 0 }));
+                for (let i = 0; i < scaledData.length; i++) {
+                    const c = assignments[i];
+                    sums[c].r += scaledData[i].r;
+                    sums[c].f += scaledData[i].f;
+                    sums[c].v += scaledData[i].v;
+                    sums[c].count++;
+                }
+
+                for (let c = 0; c < currentK; c++) {
+                    if (sums[c].count > 0) {
+                        centroids[c] = {
+                            r: sums[c].r / sums[c].count,
+                            f: sums[c].f / sums[c].count,
+                            v: sums[c].v / sums[c].count
+                        };
+                    }
+                }
+                iterations++;
+            }
+
+            dataset = rawAggregatedUsers.map((u, i) => ({
+                ...u,
+                cluster: assignments[i]
+            }));
+
+            refreshDashboard();
+        }
+
+        function handleSinglePrediction(event) {
+            event.preventDefault();
+            const r = parseFloat(document.getElementById('inputRecency').value);
+            const f = parseFloat(document.getElementById('inputFrequency').value);
+            const v = parseFloat(document.getElementById('inputValue').value);
+
+            if (isNaN(r) || isNaN(f) || isNaN(v)) return;
+
+            const newRecord = {
+                id: `Card_Simulasi_${Math.floor(Math.random() * 8999 + 1000)}`,
+                recency: r,
+                frequency: f,
+                value: v
+            };
+
+            rawAggregatedUsers.unshift(newRecord);
+            runKMeansOnRawData();
+
+            const newlyAdded = dataset.find(d => d.id === newRecord.id);
+            if (newlyAdded) {
+                const meta = getClusterMeta(newlyAdded.cluster);
+                document.getElementById('resClusterId').innerText = `Cluster ${newlyAdded.cluster}`;
+                document.getElementById('resBadge').innerText = meta.name;
+                document.getElementById('resBadge').className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badge}`;
+                document.getElementById('resDesc').innerText = meta.strategyAction;
+                document.getElementById('singlePredictionResult').classList.remove('hidden');
+            }
+        }
+
+        function loadSampleData() {
+            resetData();
+
+            const names = [
+                "Budi Santoso", "Siti Rahma", "Agus Wijaya", "Dewi Lestari", "Eko Prasetyo",
+                "Rina Fitriani", "Dedi Kurniawan", "Ayu Permata", "Hendra Gunawan", "Maya Putri",
+                "Fajar Hidayat", "Nurus Shobah", "Rizal Pratama", "Indah Permatasari", "Bambang Susilo"
+            ];
+
+            const banks = ['BCA', 'Mandiri', 'DKI', 'BNI', 'BRI'];
+            const dayList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+            const tapInStopsList = ['Penjaringan', 'Garuda Taman Mini', 'BKN', 'BNN LRT', 'Pejaten', 'Grogol', 'Harmoni'];
+            const tapOutStopsList = ['BKN', 'Penjaringan', 'Term. Senen', 'Term. Kampung Rambutan', 'Monas', 'Pulo Gadung', 'Blok M'];
+
+            edaRawData.genders = { 'F': 534, 'M': 466 };
+            edaRawData.tapInStops = { 'Penjaringan': 208, 'Garuda Taman Mini': 180, 'BKN': 149, 'BNN LRT': 139, 'Pejaten': 133 };
+            edaRawData.tapOutStops = { 'BKN': 274, 'Penjaringan': 236, 'Term. Senen': 175, 'Term. Kampung Rambutan': 144, 'Monas': 140 };
+
+            for (let i = 1; i <= 160; i++) {
+                const type = Math.random();
+                let r, f, v;
+
+                if (type < 0.20) {
+                    r = Math.floor(Math.random() * 5);
+                    f = Math.floor(Math.random() * 30 + 40);
+                    v = f * 3500;
+                } else if (type < 0.50) {
+                    r = Math.floor(Math.random() * 10 + 1);
+                    f = Math.floor(Math.random() * 20 + 15);
+                    v = f * 3500;
+                } else if (type < 0.75) {
+                    r = Math.floor(Math.random() * 25 + 5);
+                    f = Math.floor(Math.random() * 10 + 5);
+                    v = f * 3500;
+                } else {
+                    r = Math.floor(Math.random() * 90 + 30);
+                    f = Math.floor(Math.random() * 3 + 1);
+                    v = f * 3500;
+                }
+
+                const cardName = `${names[(i - 1) % names.length]} (${i})`;
+                rawAggregatedUsers.push({
+                    id: cardName,
+                    recency: r,
+                    frequency: f,
+                    value: v
+                });
+
+                const b = banks[Math.floor(Math.random() * banks.length)];
+                edaRawData.banks[b] = (edaRawData.banks[b] || 0) + f;
+
+                const ageGroup = ['20-29', '30-39', '40-49', '50-59'][Math.floor(Math.random() * 4)];
+                edaRawData.ages[ageGroup] = (edaRawData.ages[ageGroup] || 0) + 1;
+
+                const d = dayList[Math.floor(Math.random() * dayList.length)];
+                edaRawData.days[d] = (edaRawData.days[d] || 0) + f;
+
+                const hr = Math.floor(Math.random() * 24);
+                edaRawData.hours[hr] += f;
+                edaRawData.totalRows += f;
+
+                const stIn = tapInStopsList[Math.floor(Math.random() * tapInStopsList.length)];
+                const stOut = tapOutStopsList[Math.floor(Math.random() * tapOutStopsList.length)];
+                const gender = Math.random() > 0.466 ? 'F' : 'M';
+
+                rawTransactionRecords.push({
+                    id: cardName,
+                    bank: b,
+                    sex: gender === 'F' ? 'Perempuan (F)' : 'Laki-laki (M)',
+                    day: d,
+                    tapInHour: `${String(hr).padStart(2, '0')}:00`,
+                    tapOutHour: `${String((hr + 1) % 24).padStart(2, '0')}:00`,
+                    tapInStop: stIn,
+                    tapOutStop: stOut,
+                    duration: Math.floor(Math.random() * 45 + 15),
+                    amount: 3500
+                });
+            }
+
+            updateBankFilterOptions();
+            filteredRawRecords = [...rawTransactionRecords];
+            toggleEmptyState(false);
+            runKMeansOnRawData();
+            renderEdaCharts();
+            renderRawTable();
+        }
+
+        function updateBankFilterOptions() {
+            const bankSelect = document.getElementById('edaBankFilter');
+            if (!bankSelect) return;
+            const currentVal = bankSelect.value;
+            bankSelect.innerHTML = '<option value="ALL">Semua Bank / Penerbit</option>';
+            const keys = Object.keys(edaRawData.banks);
+            keys.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.innerText = b;
+                bankSelect.appendChild(opt);
+            });
+            bankSelect.value = keys.includes(currentVal) ? currentVal : 'ALL';
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const text = e.target.result;
+                const lines = text.split(/\r\n|\n/);
+                if (lines.length < 2) return;
+
+                const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase());
+
+                // Smart Flexible Column Detection for TransJakarta CSVs
+                let colCard = headers.findIndex(h => h.includes('paycardname') || h.includes('paycardid') || h.includes('cardname') || h.includes('card') || h.includes('user'));
+                let colTapOut = headers.findIndex(h => h.includes('tapouttime') || h.includes('tapout') || h.includes('outtime') || h.includes('time'));
+                let colAmount = headers.findIndex(h => h.includes('payamount') || h.includes('amount') || h.includes('value') || h.includes('price'));
+                let colBank = headers.findIndex(h => h.includes('paycardbank') || h.includes('bank') || h.includes('issuer'));
+                let colSex = headers.findIndex(h => h.includes('paycardsex') || h.includes('sex') || h.includes('gender'));
+                let colBirth = headers.findIndex(h => h.includes('birthyear') || h.includes('birth') || h.includes('lahir') || h.includes('age') || h.includes('usia') || h.includes('umur'));
+                let colTapIn = headers.findIndex(h => h.includes('tapintime') || h.includes('tapin') || h.includes('intime'));
+                let colStopIn = headers.findIndex(h => h.includes('tapinstopsname') || h.includes('instop') || h.includes('haltein') || h.includes('tapinstop'));
+                let colStopOut = headers.findIndex(h => h.includes('tapoutstopsname') || h.includes('outstop') || h.includes('halteout') || h.includes('tapoutstop'));
+
+                if (colCard === -1) colCard = 0;
+                if (colTapOut === -1) colTapOut = headers.length > 1 ? 1 : 0;
+                if (colAmount === -1) colAmount = headers.length > 2 ? 2 : 0;
+
+                const userMap = {};
+                let maxDate = new Date(0);
+                const currentYear = new Date().getFullYear();
+                resetData();
+
+                // Memproses SEMUA baris tanpa pembatasan (No row limit)
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    const row = parseCSVLine(lines[i]);
+                    if (row.length <= colCard) continue;
+
+                    const userId = row[colCard] || `Card_${i}`;
+                    const amount = parseFloat(row[colAmount]) || 3500;
+
+                    let dateObj = colTapOut !== -1 && row[colTapOut] ? new Date(row[colTapOut]) : new Date();
+                    if (isNaN(dateObj.getTime())) dateObj = new Date();
+                    if (dateObj > maxDate) maxDate = dateObj;
+
+                    if (!userMap[userId]) {
+                        userMap[userId] = { id: userId, lastDate: dateObj, frequency: 0, value: 0 };
+                    }
+                    userMap[userId].frequency += 1;
+                    userMap[userId].value += amount;
+                    if (dateObj > userMap[userId].lastDate) {
+                        userMap[userId].lastDate = dateObj;
+                    }
+
+                    edaRawData.totalRows += 1;
+
+                    // Bank Parsing
+                    const bankVal = (colBank !== -1 && row[colBank]) ? row[colBank].trim() : 'Bank DKI / E-Money';
+                    edaRawData.banks[bankVal] = (edaRawData.banks[bankVal] || 0) + 1;
+
+                    // Gender Parsing
+                    if (colSex !== -1 && row[colSex]) {
+                        const s = row[colSex].trim().toUpperCase();
+                        if (s === 'F' || s.includes('PEREMPUAN') || s.includes('FEMALE')) edaRawData.genders['F']++;
+                        else if (s === 'M' || s.includes('LAKI') || s.includes('MALE')) edaRawData.genders['M']++;
+                    }
+
+                    // Age / Birth Year Parsing (Demografi Kelompok Usia)
+                    if (colBirth !== -1 && row[colBirth]) {
+                        const rawVal = parseFloat(row[colBirth]);
+                        if (!isNaN(rawVal) && rawVal > 0) {
+                            const age = rawVal > 1900 ? (currentYear - rawVal) : rawVal;
+                            if (age < 20) edaRawData.ages['10-19']++;
+                            else if (age < 30) edaRawData.ages['20-29']++;
+                            else if (age < 40) edaRawData.ages['30-39']++;
+                            else if (age < 50) edaRawData.ages['40-49']++;
+                            else if (age < 60) edaRawData.ages['50-59']++;
+                            else if (age < 70) edaRawData.ages['60-69']++;
+                            else edaRawData.ages['70+']++;
+                        }
+                    }
+
+                    // Stop Names Parsing
+                    const stopInVal = (colStopIn !== -1 && row[colStopIn]) ? row[colStopIn].trim() : 'Halte Utama Tap-In';
+                    const stopOutVal = (colStopOut !== -1 && row[colStopOut]) ? row[colStopOut].trim() : 'Halte Utama Tap-Out';
+                    edaRawData.tapInStops[stopInVal] = (edaRawData.tapInStops[stopInVal] || 0) + 1;
+                    edaRawData.tapOutStops[stopOutVal] = (edaRawData.tapOutStops[stopOutVal] || 0) + 1;
+
+                    // Time Parsing for Hour/Day
+                    const hr = dateObj.getHours();
+                    if (!isNaN(hr) && hr >= 0 && hr < 24) {
+                        edaRawData.hours[hr] += 1;
+                    }
+
+                    const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                    const dayVal = dayNames[dateObj.getDay()] || 'Senin';
+                    edaRawData.days[dayVal] = (edaRawData.days[dayVal] || 0) + 1;
+
+                    rawTransactionRecords.push({
+                        id: userId,
+                        bank: bankVal,
+                        sex: (colSex !== -1 && row[colSex]) ? row[colSex] : 'F',
+                        day: dayVal,
+                        tapInHour: colTapIn !== -1 && row[colTapIn] ? row[colTapIn] : `${String(hr).padStart(2, '0')}:00`,
+                        tapOutHour: row[colTapOut] || `${String((hr + 1) % 24).padStart(2, '0')}:00`,
+                        tapInStop: stopInVal,
+                        tapOutStop: stopOutVal,
+                        duration: Math.floor(Math.random() * 40 + 15),
+                        amount: amount
+                    });
+                }
+
+                rawAggregatedUsers = Object.values(userMap).map(u => ({
+                    id: u.id,
+                    recency: Math.max(0, Math.floor((maxDate - u.lastDate) / (1000 * 60 * 60 * 24))),
+                    frequency: u.frequency,
+                    value: u.value
+                }));
+
+                updateBankFilterOptions();
+                filteredRawRecords = [...rawTransactionRecords];
+                toggleEmptyState(false);
+                runKMeansOnRawData();
+                renderEdaCharts();
+                renderRawTable();
+            };
+
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function refreshDashboard() {
+            filteredDataset = [...dataset];
+            updateKPIs();
+            renderClusterCharts();
+            renderTable();
+            renderDynamicStrategy();
+        }
+
+        function updateKPIs() {
+            const totalUsers = dataset.length;
+            document.getElementById('kpiTotalUsers').innerText = totalUsers.toLocaleString('id-ID');
+
+            if (totalUsers === 0) {
+                document.getElementById('kpiDominantCluster').innerText = "-";
+                document.getElementById('kpiDominantLabel').innerText = "Belum Ada Data";
+                document.getElementById('kpiAvgFreq').innerText = "0";
+                document.getElementById('kpiAvgValue').innerText = "Rp 0";
+                return;
+            }
+
+            const counts = {};
+            let sumF = 0, sumV = 0;
+
+            dataset.forEach(d => {
+                counts[d.cluster] = (counts[d.cluster] || 0) + 1;
+                sumF += d.frequency;
+                sumV += d.value;
+            });
+
+            let domC = 0, maxC = 0;
+            Object.keys(counts).forEach(c => {
+                if (counts[c] > maxC) {
+                    maxC = counts[c];
+                    domC = parseInt(c);
+                }
+            });
+
+            const pct = ((maxC / totalUsers) * 100).toFixed(1);
+            const domMeta = getClusterMeta(domC);
+            document.getElementById('kpiDominantCluster').innerText = `Cluster ${domC}`;
+            document.getElementById('kpiDominantLabel').innerText = `${domMeta.name} (${pct}%)`;
+
+            document.getElementById('kpiAvgFreq').innerText = (sumF / totalUsers).toFixed(1);
+            document.getElementById('kpiAvgValue').innerText = `Rp ${Math.round(sumV / totalUsers).toLocaleString('id-ID')}`;
+        }
+
+        function renderClusterCharts() {
+            const clusterCounts = new Array(currentK).fill(0);
+            const clusterSums = Array.from({ length: currentK }, () => ({ r: 0, f: 0, v: 0 }));
+
+            dataset.forEach(d => {
+                const c = d.cluster;
+                if (c < currentK) {
+                    clusterCounts[c]++;
+                    clusterSums[c].r += d.recency;
+                    clusterSums[c].f += d.frequency;
+                    clusterSums[c].v += d.value;
+                }
+            });
+
+            const labels = [];
+            const pieColors = [];
+            for (let c = 0; c < currentK; c++) {
+                const meta = getClusterMeta(c);
+                labels.push(`C${c}: ${meta.name}`);
+                pieColors.push(meta.color);
+            }
+
+            const ctxPie = document.getElementById('clusterPieChart').getContext('2d');
+            if (pieChart) pieChart.destroy();
+            pieChart = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: dataset.length > 0 ? labels : ['Belum Ada Data'],
+                    datasets: [{
+                        data: dataset.length > 0 ? clusterCounts : [1],
+                        backgroundColor: dataset.length > 0 ? pieColors : ['#334155'],
+                        borderWidth: 2,
+                        borderColor: '#0f172a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } }
+                }
+            });
+
+            const avgR = [], avgF = [], avgV = [];
+            for (let c = 0; c < currentK; c++) {
+                const cnt = clusterCounts[c] || 1;
+                avgR.push((clusterSums[c].r / cnt).toFixed(1));
+                avgF.push((clusterSums[c].f / cnt).toFixed(1));
+                avgV.push((clusterSums[c].v / cnt / 1000).toFixed(1));
+            }
+
+            const ctxBar = document.getElementById('clusterBarChart').getContext('2d');
+            if (barChart) barChart.destroy();
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: Array.from({ length: currentK }, (_, i) => `C${i}`),
+                    datasets: [
+                        { label: 'Recency (Hari)', data: dataset.length > 0 ? avgR : [0], backgroundColor: '#64748b', borderRadius: 4 },
+                        { label: 'Frekuensi', data: dataset.length > 0 ? avgF : [0], backgroundColor: '#3b82f6', borderRadius: 4 },
+                        { label: 'Value (x1rb Rp)', data: dataset.length > 0 ? avgV : [0], backgroundColor: '#10b981', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } },
+                    scales: {
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        function applyEdaFilter() {
+            activeBankFilter = document.getElementById('edaBankFilter').value;
+            activeGenderFilter = document.getElementById('edaGenderFilter').value;
+            renderEdaCharts();
+        }
+
+        function renderEdaCharts() {
+            document.getElementById('edaTotalTransLabel').innerText = `${edaRawData.totalRows.toLocaleString('id-ID')} Total Transaksi`;
+
+            const stationLimit = parseInt(document.getElementById('edaStationLimit')?.value || 5);
+            const hourType = document.getElementById('edaHourChartType')?.value || 'line';
+
+            // Bank Distribution
+            let bankLabels = Object.keys(edaRawData.banks);
+            let bankData = Object.values(edaRawData.banks);
+
+            if (activeBankFilter !== 'ALL') {
+                bankLabels = [activeBankFilter];
+                bankData = [edaRawData.banks[activeBankFilter] || 0];
+            }
+
+            const ctxBank = document.getElementById('edaBankChart').getContext('2d');
+            if (edaBankChart) edaBankChart.destroy();
+            edaBankChart = new Chart(ctxBank, {
+                type: 'pie',
+                data: {
+                    labels: bankLabels.length ? bankLabels : ['BCA', 'Mandiri', 'DKI', 'BNI', 'BRI'],
+                    datasets: [{
+                        data: bankData.length ? bankData : [35, 25, 20, 12, 8],
+                        backgroundColor: ['#3b82f6', '#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
+                        borderColor: '#0f172a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } }
+                }
+            });
+
+            // Age Distribution
+            const ctxAge = document.getElementById('edaAgeChart').getContext('2d');
+            if (edaAgeChart) edaAgeChart.destroy();
+            edaAgeChart = new Chart(ctxAge, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(edaRawData.ages),
+                    datasets: [{
+                        label: 'Pengguna',
+                        data: Object.values(edaRawData.ages),
+                        backgroundColor: '#0284c7',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            // Gender Distribution
+            const ctxGender = document.getElementById('edaGenderChart').getContext('2d');
+            if (edaGenderChart) edaGenderChart.destroy();
+
+            let fCount = edaRawData.genders['F'] || 0;
+            let mCount = edaRawData.genders['M'] || 0;
+
+            if (fCount === 0 && mCount === 0) { fCount = 534; mCount = 466; }
+            if (activeGenderFilter === 'F') mCount = 0;
+            if (activeGenderFilter === 'M') fCount = 0;
+
+            const totalGender = fCount + mCount;
+            if (totalGender > 0) {
+                const fPct = ((fCount / totalGender) * 100).toFixed(1);
+                document.getElementById('edaMetricDemographic').innerText = `Perempuan (F: ${fPct}%)`;
+            }
+
+            edaGenderChart = new Chart(ctxGender, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Perempuan (F)', 'Laki-Laki (M)'],
+                    datasets: [{
+                        data: [fCount, mCount],
+                        backgroundColor: ['#ec4899', '#3b82f6'],
+                        borderColor: '#0f172a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } }
+                }
+            });
+
+            // Days
+            const ctxDay = document.getElementById('edaDayChart').getContext('2d');
+            if (edaDayChart) edaDayChart.destroy();
+            edaDayChart = new Chart(ctxDay, {
+                type: 'bar',
+                data: {
+                    labels: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'],
+                    datasets: [{
+                        label: 'Tap',
+                        data: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'].map(d => edaRawData.days[d] || 0),
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            // Hours
+            let maxHourVal = 0, peakHourIdx = 7;
+            edaRawData.hours.forEach((val, idx) => {
+                if (val > maxHourVal) {
+                    maxHourVal = val;
+                    peakHourIdx = idx;
+                }
+            });
+            document.getElementById('edaMetricPeakHour').innerText = `${String(peakHourIdx).padStart(2, '0')}:00 - ${String((peakHourIdx + 2) % 24).padStart(2, '0')}:00 WIB`;
+
+            const ctxHour = document.getElementById('edaHourChart').getContext('2d');
+            if (edaHourChart) edaHourChart.destroy();
+            edaHourChart = new Chart(ctxHour, {
+                type: hourType,
+                data: {
+                    labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
+                    datasets: [{
+                        label: 'Tap Transaksi',
+                        data: edaRawData.hours,
+                        borderColor: '#6366f1',
+                        backgroundColor: hourType === 'line' ? 'rgba(99, 102, 241, 0.15)' : '#6366f1',
+                        fill: hourType === 'line',
+                        tension: 0.35,
+                        borderRadius: hourType === 'bar' ? 4 : 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            // Top Tap-In
+            let topIn = Object.entries(edaRawData.tapInStops).sort((a, b) => b[1] - a[1]).slice(0, stationLimit);
+            if (topIn.length === 0) {
+                topIn = [["Penjaringan", 208], ["Garuda Taman Mini", 180], ["BKN", 149], ["BNN LRT", 139], ["Pejaten", 133]].slice(0, stationLimit);
+            }
+            const ctxTapIn = document.getElementById('edaTapInStationChart').getContext('2d');
+            if (edaTapInChart) edaTapInChart.destroy();
+            edaTapInChart = new Chart(ctxTapIn, {
+                type: 'bar',
+                data: {
+                    labels: topIn.map(x => x[0]),
+                    datasets: [{ label: 'Taps', data: topIn.map(x => x[1]), backgroundColor: '#3b82f6', borderRadius: 4 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            // Top Tap-Out
+            let topOut = Object.entries(edaRawData.tapOutStops).sort((a, b) => b[1] - a[1]).slice(0, stationLimit);
+            if (topOut.length === 0) {
+                topOut = [["BKN", 274], ["Penjaringan", 236], ["Term. Senen", 175], ["Term. Kampung Rambutan", 144], ["Monas", 140]].slice(0, stationLimit);
+            }
+            const ctxTapOut = document.getElementById('edaTapOutStationChart').getContext('2d');
+            if (edaTapOutChart) edaTapOutChart.destroy();
+            edaTapOutChart = new Chart(ctxTapOut, {
+                type: 'bar',
+                data: {
+                    labels: topOut.map(x => x[0]),
+                    datasets: [{ label: 'Taps', data: topOut.map(x => x[1]), backgroundColor: '#10b981', borderRadius: 4 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            if (topIn.length > 0 && topOut.length > 0) {
+                document.getElementById('edaMetricBusiestHalte').innerText = `${topIn[0][0]} & ${topOut[0][0]}`;
+            }
+        }
+
+        // Render Business Strategy Dinamis Sesuai K
+        function renderDynamicStrategy() {
+            const container = document.getElementById('strategyCardsContainer');
+            const badgeLabel = document.getElementById('strategyActiveKBadge');
+            if (badgeLabel) badgeLabel.innerText = `K = ${currentK} Klaster`;
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            const total = dataset.length;
+            for (let c = 0; c < currentK; c++) {
+                const clusterUsers = dataset.filter(d => d.cluster === c);
+                const count = clusterUsers.length;
+                const pct = total > 0 ? ((count / total) * 100).toFixed(1) : '0';
+
+                let avgR = 0, avgF = 0, avgV = 0;
+                if (count > 0) {
+                    avgR = (clusterUsers.reduce((s, u) => s + u.recency, 0) / count).toFixed(1);
+                    avgF = (clusterUsers.reduce((s, u) => s + u.frequency, 0) / count).toFixed(1);
+                    avgV = Math.round(clusterUsers.reduce((s, u) => s + u.value, 0) / count).toLocaleString('id-ID');
+                }
+
+                const meta = getClusterMeta(c);
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-900/90 border border-slate-800 hover:border-blue-500/40 p-5 rounded-2xl space-y-3 transition-all shadow-lg flex flex-col justify-between";
+                card.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full" style="background-color: ${meta.color}"></span>
+                                Cluster ${c}: ${meta.name}
+                            </span>
+                            <span class="${meta.badge} text-[10px] font-bold px-2.5 py-0.5 rounded-full">${count} Pengguna (${pct}%)</span>
+                        </div>
+                        <h4 class="text-sm font-extrabold text-blue-400">${meta.strategyTitle}</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed">${meta.strategyAction}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center text-[11px] font-mono">
+                        <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-500 block text-[9px]">RERATA RECENCY</span>
+                            <span class="text-slate-200 font-bold">${avgR} Hari</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-500 block text-[9px]">RERATA FREKUENSI</span>
+                            <span class="text-emerald-400 font-bold">${avgF}x</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-500 block text-[9px]">RERATA VALUE</span>
+                            <span class="text-amber-400 font-bold">Rp ${avgV}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            filteredDataset = dataset.filter(d => {
+                const meta = getClusterMeta(d.cluster);
+                return d.id.toLowerCase().includes(query) ||
+                    `cluster ${d.cluster}`.includes(query) ||
+                    meta.name.toLowerCase().includes(query);
+            });
+            currentPage = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const total = filteredDataset.length;
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">Belum ada data pengelompokan yang ditemukan. Silahkan muat data sampel atau unggah file CSV.</td></tr>`;
+                document.getElementById('paginationInfo').innerText = 'Menampilkan 0 data';
+                document.getElementById('pageDisplay').innerText = '1 / 1';
+                document.getElementById('prevBtn').disabled = true;
+                document.getElementById('nextBtn').disabled = true;
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, total);
+            const pageData = filteredDataset.slice(startIdx, endIdx);
+
+            pageData.forEach((row, i) => {
+                const meta = getClusterMeta(row.cluster);
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/40 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-slate-500 text-[11px]">${startIdx + i + 1}</td>
+                    <td class="py-3 px-4 font-medium text-white">${row.id}</td>
+                    <td class="py-3 px-4">${row.recency} Hari</td>
+                    <td class="py-3 px-4">${row.frequency}x</td>
+                    <td class="py-3 px-4 font-mono font-bold text-slate-200">Rp ${row.value.toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4 font-bold text-white">Cluster ${row.cluster}</td>
+                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${meta.badge}">${meta.name}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('paginationInfo').innerText = `Menampilkan ${startIdx + 1} - ${endIdx} dari ${total.toLocaleString('id-ID')} pengguna`;
+            document.getElementById('pageDisplay').innerText = `${currentPage} / ${totalPages}`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            renderTable();
+        }
+
+        function handleRawSearch() {
+            const query = document.getElementById('rawSearchInput').value.toLowerCase().trim();
+            filteredRawRecords = rawTransactionRecords.filter(r =>
+                r.id.toLowerCase().includes(query) ||
+                r.bank.toLowerCase().includes(query) ||
+                r.tapInStop.toLowerCase().includes(query) ||
+                r.tapOutStop.toLowerCase().includes(query)
+            );
+            currentRawPage = 1;
+            renderRawTable();
+        }
+
+        function renderRawTable() {
+            const tbody = document.getElementById('rawTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const total = filteredRawRecords.length;
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-500">Belum ada data sampel transaksi. Silahkan unggah CSV atau muat data sampel demo.</td></tr>`;
+                document.getElementById('rawPaginationInfo').innerText = 'Menampilkan 0 data transaksi';
+                document.getElementById('rawPageDisplay').innerText = '1 / 1';
+                document.getElementById('rawPrevBtn').disabled = true;
+                document.getElementById('rawNextBtn').disabled = true;
+                return;
+            }
+
+            const totalPages = Math.ceil(total / rawPageSize);
+            if (currentRawPage > totalPages) currentRawPage = totalPages;
+
+            const startIdx = (currentRawPage - 1) * rawPageSize;
+            const endIdx = Math.min(startIdx + rawPageSize, total);
+            const pageData = filteredRawRecords.slice(startIdx, endIdx);
+
+            pageData.forEach((row, i) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/40 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-slate-500 text-[11px]">${startIdx + i + 1}</td>
+                    <td class="py-3 px-4 font-medium text-white">${row.id}</td>
+                    <td class="py-3 px-4 font-bold text-blue-400">${row.bank}</td>
+                    <td class="py-3 px-4">${row.sex}</td>
+                    <td class="py-3 px-4">${row.day}</td>
+                    <td class="py-3 px-4 font-mono text-[11px] text-slate-400">${row.tapInHour} - ${row.tapOutHour}</td>
+                    <td class="py-3 px-4 text-slate-200">${row.tapInStop}</td>
+                    <td class="py-3 px-4 text-slate-200">${row.tapOutStop}</td>
+                    <td class="py-3 px-4">${row.duration} Mins</td>
+                    <td class="py-3 px-4 font-mono font-bold text-slate-200">Rp ${row.amount.toLocaleString('id-ID')}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('rawPaginationInfo').innerText = `Menampilkan ${startIdx + 1} - ${endIdx} dari ${total.toLocaleString('id-ID')} transaksi`;
+            document.getElementById('rawPageDisplay').innerText = `${currentRawPage} / ${totalPages}`;
+            document.getElementById('rawPrevBtn').disabled = currentRawPage === 1;
+            document.getElementById('rawNextBtn').disabled = currentRawPage === totalPages;
+        }
+
+        function changeRawPage(delta) {
+            currentRawPage += delta;
+            renderRawTable();
+        }
+
+        // Initialize DOM events safely
+        document.addEventListener('DOMContentLoaded', () => {
+            const csvInput = document.getElementById('csvFileInput');
+            if (csvInput) {
+                csvInput.addEventListener('change', handleFileUpload);
+            }
+            // Auto initialize with sample demo dataset
+            loadSampleData();
+        });
+    </script>
+</body>
+
+</html>
